@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>별조각 회수대 · 0.1.0</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101723;color:#eef6ff}
+*{box-sizing:border-box}body{margin:0;padding:12px;display:grid;place-items:safe center;min-height:100dvh}
+main{width:min(100%,520px);min-width:0;display:grid;gap:8px}header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 8px}h1{font-size:clamp(16px,4vw,22px);margin:0}small,.hint{color:#b9c9d9;font-size:12px}p{margin:0}
+.hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.hud div{background:#1b2a3b;border:1px solid #41566b;border-radius:8px;padding:6px 8px;font-size:12px}.hud strong{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+#levels{font-size:12px;color:#d3e3f0;text-align:center}
+.stage{position:relative;width:min(100%,480px);margin:auto;aspect-ratio:1;border:1px solid #50677b;border-radius:10px;overflow:hidden;background:#142438}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}canvas:focus-visible{outline:2px solid #96eafb;outline-offset:-3px}
+.overlay{position:absolute;inset:0;background:#112030eF;display:grid;align-content:safe center;justify-items:stretch;gap:8px;padding:clamp(10px,4vw,24px);text-align:center;overflow:auto}
+.overlay[hidden]{display:none}.overlay h2{margin:0;font-size:clamp(17px,4.5vw,25px)}.overlay p{font-size:clamp(12px,3vw,15px);line-height:1.4}
+button{font:inherit;font-weight:700;min-height:44px;border:1px solid #83c4d7;border-radius:8px;padding:6px 10px;background:#22516a;color:#fff;cursor:pointer}
+button:focus-visible{outline:3px solid #f3db83;outline-offset:2px}button:disabled{opacity:.55;cursor:default}
+#sound{font-size:12px;min-width:78px;padding:4px 7px;background:#203446}
+#sound[aria-pressed="true"]{border-color:#ffdc83;color:#ffdc83}
+#risk{display:block;overflow-wrap:anywhere;font-size:11px;min-height:1.2em}
+#hpBox[data-threat="warning"]{border:2px solid #ffdc83;padding:5px 7px}
+#hpBox[data-threat="protected"]{border:2px solid #e9f3ff;padding:5px 7px}
+#hpBox[data-threat="warning"] #risk{color:#ffdc83}
+#hpBox[data-threat="protected"] #risk{color:#e9f3ff}
+#choices{display:grid;gap:5px}#choices button{text-align:left;font-size:clamp(12px,3.2vw,15px)}#choices button span{display:block;font-weight:400;color:#d3ebf1;font-size:11px}
+#feedback{font-size:12px;min-height:1.3em;color:#d8efc8;text-align:center}
+#canvasStatus{font-size:14px;color:#ffdc83;border:2px solid #ffdc83;border-radius:8px;padding:8px;overflow-wrap:anywhere}
+#canvasStatus:focus{outline:2px solid #f3db83;outline-offset:2px}
+/* Compact square iframes may scroll vertically; the minimum arena keeps the
+   three 44px upgrade targets reachable rather than cropping the overlay. */
+@media(max-height:580px) and (orientation:portrait){.stage{width:min(100%,480px,max(210px,calc(100dvh - 150px)))}}
+@media(max-height:500px) and (orientation:landscape){body{padding:4px}main{width:min(100%,760px);grid-template-columns:minmax(0,1fr) minmax(0,min(48vw,calc(100dvh - 8px),480px));align-items:center}.stage{width:100%;grid-column:2;grid-row:1/6}header,.hud,#levels,#feedback,#canvasStatus,.hint{grid-column:1;min-width:0}.hud{grid-template-columns:1fr}.hud strong{display:inline;font-size:15px;margin-left:6px}.overlay{padding:6px;gap:4px}.overlay h2{font-size:17px}.overlay p{font-size:12px}}
+</style>
+</head>
+<body>
+<main id="game" data-state="READY" data-version="0.1.0" aria-label="별조각 회수대">
+<header><h1>별조각 회수대</h1><small>TEST · 0.1.0</small><button id="sound" type="button" aria-label="소리" aria-pressed="false">소리 꺼짐</button></header>
+<div class="hud"><div>남은 시간 <strong id="time">90</strong></div><div id="hpBox" data-threat="clear">체력 <strong id="hp">3 / 3</strong><small id="risk">그림자 주의</small></div><div>점수 <strong id="score">0</strong></div></div>
+<p id="levels">회수 Lv.0 · 이동 Lv.0 · 자석 Lv.0</p>
+<div class="stage">
+<canvas id="arena" width="480" height="480" tabindex="-1" aria-hidden="true" aria-label="경기장. 방향키 또는 WASD, 터치 드래그로 이동" aria-describedby="gameHint">Canvas 2D를 지원하는 브라우저가 필요합니다.</canvas>
+<section id="ready" class="overlay" aria-labelledby="readyTitle"><h2 id="readyTitle">90초 생존이 성공!</h2><p>별조각은 개당 10점. 그림자를 피하고 15초마다 강화하세요.</p><p>방향키 / WASD · 터치 상대 드래그</p><button id="start">시작</button></section>
+<section id="upgrade" class="overlay" aria-labelledby="upgradeTitle" hidden><h2 id="upgradeTitle">장비 강화</h2><p>하나 선택 · <strong id="choiceTime">5</strong>초<br>선택 중에도 남은 시간이 흐릅니다.</p><div id="choices"><button data-choice="radius">1 · 회수 반경<span></span></button><button data-choice="speed">2 · 이동 속도<span></span></button><button data-choice="magnet">3 · 자석<span></span></button></div></section>
+<section id="result" class="overlay" aria-labelledby="resultTitle" hidden><h2 id="resultTitle"></h2><p id="resultScore"></p><p id="resultDetail"></p><button id="restart">재시작</button></section>
+<section id="suspended" class="overlay" aria-labelledby="suspendedTitle" hidden><h2 id="suspendedTitle">일시 중단</h2><p>남은 시간과 진행 상태를 보존했습니다.</p><button id="resume">계속하기</button></section>
+</div>
+<p id="feedback" role="status" aria-atomic="true"></p>
+<p id="canvasStatus" role="alert" tabindex="-1" hidden></p>
+<p class="hint" id="gameHint">◇ 별조각 +10점 · 빗금 원형 그림자 접촉 시 체력 감소 · 강화 1/2/3</p>
+</main>
+<script>
+'use strict';
+(() => {
+  const $ = id => document.getElementById(id);
+  const root=$('game'), canvas=$('arena'), status=$('canvasStatus');
+  let ctx=null,canvasLost=false;
+  try{ctx=canvas.getContext('2d');}catch{}
+  if(!ctx){
+    root.dataset.state='ERROR';
+    $('start').disabled=true;$('sound').disabled=true;
+    status.hidden=false;status.textContent='경기장을 표시할 수 없습니다. Canvas 2D를 지원하는 브라우저에서 새로고침하세요.';
+    status.focus();return;
+  }
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  root.dataset.reducedMotion=String(motion.matches);
+  const hud={time:$('time'),hp:$('hp'),score:$('score'),levels:$('levels'),risk:$('risk'),hpBox:$('hpBox'),choiceTime:$('choiceTime')};
+  function setText(node,value){const s=String(value);if(node.textContent!==s)node.textContent=s;}
+  const W=480, DURATION=90, EPS=1e-8, STEP=1/120, SHARD_INTERVAL=1.25;
+  const corners=[[48,48],[432,48],[48,432],[432,432]];
+  const names={radius:'회수 반경',speed:'이동 속도',magnet:'자석'};
+  const keys=new Set(), moveKeys=new Set(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d']);
+  let pointer=null, state='READY', suspendedFrom=null, last=0, elapsed=0, running=0, invuln=0;
+  let player, shards, shadows, levels, score, hp, nextShard, nextShadowRetry, nextUpgrade, choiceEnd, choices, damage;
+  let raf=null, loopEpoch=0, sessionId=0, lastCollectAt=-Infinity;
+  // Original synthesized cues: [wave, start Hz, end Hz, delay s, length s, peak].
+  // Presentation-only values; no sound state participates in gameplay.
+  const cues={
+    enabled:[['sine',480,660,0,.10,.12]],
+    start:[['triangle',330,480,0,.12,.11],['sine',600,720,.09,.13,.10]],
+    collect:[['sine',630,980,0,.10,.14],['triangle',1000,1180,.045,.08,.07]],
+    damage:[['triangle',185,82,0,.19,.20],['sine',110,65,.05,.13,.11]],
+    upgrade:[['sine',440,560,0,.12,.12],['triangle',680,760,.13,.12,.10]],
+    selected:[['triangle',520,820,0,.16,.14]],
+    win:[['sine',480,520,0,.18,.15],['triangle',650,720,.12,.20,.13],['sine',880,1040,.24,.28,.13]],
+    lose:[['triangle',300,190,0,.22,.15],['sine',150,78,.17,.28,.14]]
+  };
+  let audioContext=null,master=null,soundEnabled=false,soundUnavailable=false;
+  const voices=new Set(),cueTimes=new Map();
+  function updateSound(){
+    const button=$('sound');
+    button.disabled=soundUnavailable;button.setAttribute('aria-pressed',String(soundEnabled));
+    button.textContent=soundUnavailable?'소리 사용 불가':soundEnabled?'소리 켜짐':'소리 꺼짐';
+    button.dataset.audioState=audioContext?.state||'off';
+  }
+  function stopSounds(){
+    for(const v of voices){try{v.osc.stop();}catch{}try{v.osc.disconnect();v.gain.disconnect();}catch{}}
+    voices.clear();cueTimes.clear();
+  }
+  function setMasterGain(value){
+    if(!master)return;
+    master.gain.cancelScheduledValues(audioContext.currentTime);master.gain.value=value;
+  }
+  function audioFailure(){
+    soundEnabled=false;soundUnavailable=true;stopSounds();
+    if(master&&audioContext){try{setMasterGain(0);}catch{}}
+    updateSound();
+  }
+  function activateAudio(playOnEnable=false){
+    if(!soundEnabled||canvasLost)return;
+    try{
+      if(!audioContext){
+        const Audio=window.AudioContext||window.webkitAudioContext;
+        if(!Audio){audioFailure();return;}
+        audioContext=new Audio();master=audioContext.createGain();master.gain.value=.24;master.connect(audioContext.destination);
+        audioContext.addEventListener('statechange',updateSound);
+      }
+      setMasterGain(.24);
+      if(audioContext.state==='running'){updateSound();if(playOnEnable)cue('enabled');}
+      else audioContext.resume().then(()=>{updateSound();if(soundEnabled&&playOnEnable)cue('enabled');}).catch(audioFailure);
+    }catch{audioFailure();}
+  }
+  function cue(name){
+    if(!soundEnabled||canvasLost||audioContext?.state!=='running'||document.hidden)return;
+    try{
+      const t=audioContext.currentTime;
+      if(t-(cueTimes.get(name)??-Infinity)<.05)return;
+      cueTimes.set(name,t);
+      for(const [wave,from,to,delay,duration,peak] of cues[name]){
+        if(voices.size>=12)break;
+        const osc=audioContext.createOscillator(),gain=audioContext.createGain(),at=t+delay;
+        osc.type=wave;osc.frequency.setValueAtTime(from,at);osc.frequency.exponentialRampToValueAtTime(to,at+duration);
+        gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime(peak,at+.012);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
+        osc.connect(gain);gain.connect(master);const voice={osc,gain};voices.add(voice);
+        osc.addEventListener('ended',()=>{voices.delete(voice);try{osc.disconnect();gain.disconnect();}catch{}},{once:true});
+        osc.start(at);osc.stop(at+duration+.005);
+      }
+    }catch{audioFailure();}
+  }
+  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const R=()=>28+8*levels.radius, V=()=>115+12*levels.speed;
+  const M=()=>levels.magnet ? 64+12*(levels.magnet-1) : 0;
+  const shadowSpeed=()=>elapsed<30-EPS?54:elapsed<60-EPS?64:74;
+  function clearInput(){
+    keys.clear();
+    if(pointer){const id=pointer.id;pointer=null;try{if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)}catch{}}
+  }
+  const active=()=>state==='RUNNING'||state==='UPGRADE';
+  // HP exhaustion wins the tie at the exact end boundary.
+  function terminalState(health,time){
+    if(health<=0)return 'LOSE';
+    if(time>=DURATION-EPS)return 'WIN';
+    return null;
+  }
+  function stopLoop(){
+    loopEpoch++;
+    if(raf!==null){cancelAnimationFrame(raf);raf=null;}
+  }
+  function scheduleLoop(){
+    if(raf!==null||!active()||document.hidden||canvasLost)return;
+    const epoch=loopEpoch;
+    raf=requestAnimationFrame(now=>{
+      if(epoch!==loopEpoch)return;
+      raf=null;
+      if(document.hidden){suspend();return;}
+      advance(now);render();scheduleLoop();
+    });
+  }
+  function feedback(msg=''){ setText($('feedback'),msg); }
+  function show(s){
+    state=s;clearInput();root.dataset.state=s;
+    canvas.tabIndex=s==='RUNNING'?0:-1;
+    if(s!=='RUNNING'&&document.activeElement===canvas)canvas.blur();
+    canvas.setAttribute('aria-hidden',String(s!=='RUNNING'));
+    for(const [id,v] of [['ready','READY'],['upgrade','UPGRADE'],['result','RESULT'],['suspended','SUSPENDED']])
+      $(id).hidden=!(s===v||(v==='RESULT'&&(s==='WIN'||s==='LOSE')));
+    if(s==='RUNNING')canvas.focus({preventScroll:true});
+    if(s==='UPGRADE')$('choices').querySelector('button').focus({preventScroll:true});
+    if(s==='WIN'||s==='LOSE')$('restart').focus({preventScroll:true});
+    if(s==='SUSPENDED')$('resume').focus({preventScroll:true});
+  }
+  function validShard(p){
+    return dist(p,player)>=80 && shards.every(q=>dist(p,q)>=14) && shadows.every(q=>dist(p,q)>=28);
+  }
+  function spawnShard(initial=false){
+    if(shards.length>=24)return;
+    for(let n=0;n<32;n++){
+      const p={x:16+Math.random()*448,y:16+Math.random()*448};
+      if(validShard(p)){shards.push(p);return;}
+    }
+    if(initial)for(let y=16;y<=464;y+=16)for(let x=16;x<=464;x+=16){
+      const p={x,y};if(validShard(p)){shards.push(p);return;}
+    }
+  }
+  function spawnShadow(){
+    if(shadows.length>=Math.min(5,1+Math.floor((elapsed+EPS)/20)))return;
+    if(running+EPS<nextShadowRetry)return;
+    let best=null,bestD=-1;
+    for(const [x,y] of corners){const p={x,y},d=dist(p,player);
+      if(d>=160 && shadows.every(q=>dist(p,q)>=48) && d>bestD){best=p;bestD=d;}
+    }
+    if(best){shadows.push(best);nextShadowRetry=running;}
+    else nextShadowRetry=running+1;
+  }
+  function reset(){
+    stopLoop();clearInput();stopSounds();lastCollectAt=-Infinity;last=0;
+    elapsed=0;running=0;hp=3;score=0;invuln=0;levels={radius:0,speed:0,magnet:0};
+    player={x:240,y:240};shadows=[{x:48,y:48}];shards=[{x:280,y:240}];
+    for(let i=0;i<7;i++)spawnShard(true);
+    nextShard=SHARD_INTERVAL;nextShadowRetry=0;nextUpgrade=15;choiceEnd=0;choices=[];damage=[];suspendedFrom=null;
+    $('resultTitle').textContent='';$('resultScore').textContent='';$('resultDetail').textContent='';$('choiceTime').textContent='5';
+    for(const b of $('choices').querySelectorAll('button')){b.disabled=true;b.querySelector('span').textContent='';}
+    feedback();
+  }
+  function start(){
+    if(document.hidden||canvasLost||!['READY','WIN','LOSE'].includes(state))return;
+    reset();sessionId++;last=performance.now();show('RUNNING');render();scheduleLoop();activateAudio();cue('start');
+  }
+  function direction(){
+    if(pointer){const dx=pointer.x-pointer.ax,dy=pointer.y-pointer.ay,d=Math.hypot(dx,dy);
+      if(d<=6)return [0,0];const t=Math.min(1,(d-6)/24);return [dx/d*t,dy/d*t];}
+    const x=Number(keys.has('arrowright')||keys.has('d'))-Number(keys.has('arrowleft')||keys.has('a'));
+    const y=Number(keys.has('arrowdown')||keys.has('s'))-Number(keys.has('arrowup')||keys.has('w'));
+    const d=Math.hypot(x,y);return d?[x/d,y/d]:[0,0];
+  }
+  function toward(a,b,step,lo,hi){
+    const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+    if(d>0){const t=Math.min(1,step/d);a.x=clamp(a.x+dx*t,lo,hi);a.y=clamp(a.y+dy*t,lo,hi);}
+  }
+  function physics(dt,speed){
+    const [x,y]=direction();player.x=clamp(player.x+x*V()*dt,12,468);player.y=clamp(player.y+y*V()*dt,12,468);
+    invuln=Math.max(0,invuln-dt);
+    for(const p of shadows)toward(p,player,speed*dt,20,460);
+    for(const p of shards){const d=dist(p,player);if(d>R()&&d<=M())toward(p,player,72*dt,16,464);}
+    running+=dt;
+    while(running+EPS>=nextShard){spawnShard();nextShard+=SHARD_INTERVAL;}
+    spawnShadow();
+    let collected=0;shards=shards.filter(p=>{if(dist(p,player)<=R()){collected++;return false;}return true;});
+    if(collected){score+=10*collected;lastCollectAt=running;feedback('별조각 +'+10*collected+'점');cue('collect');}
+    if(invuln<=EPS&&shadows.some(p=>dist(p,player)<=32)){hp--;invuln=1.25;damage.push({elapsed,running,hp});feedback('그림자 접촉 · 체력 -1');cue('damage');}
+  }
+  function finish(s){
+    if(!active())return;
+    stopLoop();show(s);
+    $('resultTitle').textContent=s==='WIN'?'회수 완료':'회수 중단';
+    $('resultScore').textContent='최종 점수 '+score+'점 · 체력 '+hp+' / 3';
+    $('resultDetail').textContent='생존 '+elapsed.toFixed(1)+'초 · 회수 '+(score/10)+'개';
+    stopSounds();cue(s==='WIN'?'win':'lose');render();
+  }
+  function openUpgrade(){
+    choiceEnd=elapsed+5;nextUpgrade+=15;
+    for(const b of $('choices').querySelectorAll('button')){
+      b.disabled=false;
+      const k=b.dataset.choice;
+      b.querySelector('span').textContent=k==='radius'?R()+' → '+(R()+8)+'u':k==='speed'?V()+' → '+(V()+12)+'u/s':M()+' → '+(levels.magnet?M()+12:64)+'u';
+    }
+    show('UPGRADE');cue('upgrade');
+  }
+  function applyChoice(k,auto=false){
+    if(state!=='UPGRADE'||!Object.hasOwn(levels,k))return;
+    for(const b of $('choices').querySelectorAll('button'))b.disabled=true;
+    levels[k]++;choices.push({at:nextUpgrade-15,k,auto,elapsed});choiceEnd=0;feedback(names[k]+' 강화'+(auto?' (자동)':'')+' · Lv.'+levels[k]);show('RUNNING');cue('selected');
+  }
+  function advance(now){
+    // Read the CSS rectangle at most once per update, not each physics substep.
+    // Preserve the logical stick vector across orientation/iframe resizing.
+    if(!active()||now<=last)return;
+    if(pointer)syncPointerGeometry();
+    let budget=(now-last)/1000;last=now;
+    while(budget>EPS&&active()){
+      if(state==='UPGRADE'){
+        const dt=Math.min(budget,choiceEnd-elapsed,DURATION-elapsed);
+        elapsed+=dt;budget-=dt;
+        const result=terminalState(hp,elapsed);
+        if(result){if(elapsed>=DURATION-EPS)elapsed=DURATION;finish(result);}
+        else if(elapsed>=choiceEnd-EPS){elapsed=choiceEnd;applyChoice('radius',true);}
+      }else{
+        const boundary=Math.min(DURATION,nextUpgrade,
+          ...[20,30,40,60,80].filter(t=>t>elapsed+EPS));
+        const dt=Math.min(budget,STEP,boundary-elapsed);
+        const speed=shadowSpeed();elapsed+=dt;budget-=dt;physics(dt,speed);
+        const result=terminalState(hp,elapsed);
+        if(result){if(elapsed>=DURATION-EPS)elapsed=DURATION;finish(result);}
+        else if(nextUpgrade<DURATION&&elapsed>=nextUpgrade-EPS){elapsed=nextUpgrade;openUpgrade();}
+      }
+    }
+  }
+  function choose(k){advance(performance.now());applyChoice(k);render();}
+  function circle(x,y,r,fill,stroke,width=1){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}}
+  function render(){
+    const reduced=motion.matches;
+    if(root.dataset.reducedMotion!==String(reduced))root.dataset.reducedMotion=String(reduced);
+    const approaching=state==='RUNNING'&&shadows.some(p=>dist(p,player)<=78);
+    // Batch independent strokes and avoid repeated identical DOM updates.
+    // The 480-unit simulation, time budget and collision geometry are unchanged.
+    if(!canvasLost){
+    ctx.fillStyle='#142438';ctx.fillRect(0,0,W,W);
+    ctx.strokeStyle='#22364a';ctx.lineWidth=1;ctx.beginPath();
+    for(let i=24;i<W;i+=24){ctx.moveTo(i,0);ctx.lineTo(i,W);ctx.moveTo(0,i);ctx.lineTo(W,i);}
+    ctx.stroke();
+    if(M()>0){ctx.save();ctx.setLineDash([4,5]);circle(player.x,player.y,M(),null,'#4d92b0');ctx.restore();}
+    circle(player.x,player.y,R(),'#55c5d71a','#63c8d6');
+    // Geometric facets, hatched shadows and a segmented collector are original
+    // canvas art: the visual outlines do not change collision radii.
+    for(const p of shards){
+      ctx.beginPath();ctx.moveTo(p.x,p.y-6);ctx.lineTo(p.x+5,p.y);ctx.lineTo(p.x,p.y+6);ctx.lineTo(p.x-5,p.y);ctx.closePath();ctx.fillStyle='#ffdc83';ctx.fill();ctx.strokeStyle='#fff3ce';ctx.stroke();
+      ctx.beginPath();ctx.moveTo(p.x,p.y-6);ctx.lineTo(p.x,p.y+6);ctx.lineTo(p.x-5,p.y);ctx.closePath();ctx.fillStyle='#b88139';ctx.fill();
+    }
+    for(const p of shadows){
+      const near=state==='RUNNING'&&dist(p,player)<=78;
+      circle(p.x,p.y,20,'#292337','#e0a4c5',2);ctx.save();ctx.translate(p.x,p.y);ctx.beginPath();ctx.arc(0,0,17,0,Math.PI*2);ctx.clip();ctx.strokeStyle='#95738f';ctx.lineWidth=2;
+      ctx.beginPath();for(let i=-40;i<40;i+=8){ctx.moveTo(i,-20);ctx.lineTo(i+40,20);}ctx.stroke();ctx.restore();
+      if(near){ctx.save();ctx.setLineDash([4,4]);circle(p.x,p.y,25,null,'#ffdc83',2);ctx.restore();}
+    }
+    circle(player.x,player.y,12,invuln>0?'#e9f3ff':'#78dae5','#fff',2);
+    circle(player.x,player.y,4,'#15495e');
+    ctx.strokeStyle='#15495e';ctx.lineWidth=2;for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(player.x,player.y,8,i*2*Math.PI/3,i*2*Math.PI/3+.8);ctx.stroke();}
+    if(invuln>0){
+      circle(player.x,player.y,16,null,'#fff',2);
+      if(!reduced&&invuln>1.03){circle(player.x,player.y,21,null,'#ffad75',3);ctx.strokeStyle='#ffad75';ctx.lineWidth=3;ctx.strokeRect(2,2,W-4,W-4);}
+    }
+    if(!reduced&&running-lastCollectAt<.24)circle(player.x,player.y,R()+4,null,'#ffdc83',2);
+    if(pointer){circle(pointer.ax,pointer.ay,30,null,'#94b5c2');circle(pointer.x,pointer.y,6,'#94b5c2');}
+    }
+    const threat=hp===0?'clear':invuln>0?'protected':approaching?'warning':'clear';
+    if(hud.hpBox.dataset.threat!==threat)hud.hpBox.dataset.threat=threat;
+    const risk=hp===0?'회수 중단':invuln>0?'보호 '+(Math.ceil(invuln*10)/10).toFixed(1)+'s':approaching?'접근 주의':'그림자 주의';
+    setText(hud.risk,risk);
+    setText(hud.time,Math.max(0,Math.ceil(DURATION-elapsed-EPS)));
+    setText(hud.hp,hp+' / 3');setText(hud.score,score);
+    setText(hud.levels,'회수 Lv.'+levels.radius+' · 이동 Lv.'+levels.speed+' · 자석 Lv.'+levels.magnet);
+    if(state==='UPGRADE')setText(hud.choiceTime,Math.max(0,Math.ceil(choiceEnd-elapsed-EPS)));
+    // Read-only, engine-produced telemetry for reproducible private browser verification. No mutation API.
+    root.dataset.snapshot=JSON.stringify({state,sessionId,elapsed,running,hp,score,player,shards,shadows,levels,choices,damage,invuln,radius:R(),speed:V(),magnet:M(),input:{keys:[...keys],pointer:!!pointer},timers:{nextShard,nextShadowRetry,nextUpgrade,choiceEnd},suspendedFrom});
+  }
+  function geometry(){
+    const {left,top,width,height}=canvas.getBoundingClientRect();
+    return {left,top,width,height};
+  }
+  function point(clientX,clientY,b){
+    return {x:(clientX-b.left)*W/b.width,y:(clientY-b.top)*W/b.height};
+  }
+  function syncPointerGeometry(){
+    const b=geometry(), old=pointer.box;
+    if(!(b.width>0&&b.height>0)){clearInput();return;}
+    if(b.left===old.left&&b.top===old.top&&b.width===old.width&&b.height===old.height)return;
+    const dx=pointer.x-pointer.ax,dy=pointer.y-pointer.ay;
+    const p=point(pointer.clientX,pointer.clientY,b);
+    // Keep movement continuous. Future drag events use the new logical scale.
+    Object.assign(pointer,p,{ax:p.x-dx,ay:p.y-dy,box:b});
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(state!=='RUNNING'||pointer||(e.pointerType==='mouse'&&e.button!==0))return;
+    e.preventDefault();advance(performance.now());if(state!=='RUNNING')return;
+    canvas.focus({preventScroll:true});
+    const box=geometry();if(!(box.width>0&&box.height>0))return;
+    const p=point(e.clientX,e.clientY,box);
+    pointer={id:e.pointerId,clientX:e.clientX,clientY:e.clientY,box,ax:p.x,ay:p.y,...p};
+    keys.clear();
+    try{canvas.setPointerCapture(e.pointerId);}catch{clearInput();}
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(pointer?.id!==e.pointerId)return;
+    advance(performance.now());
+    if(pointer?.id===e.pointerId){
+      const p=point(e.clientX,e.clientY,pointer.box);
+      Object.assign(pointer,p,{clientX:e.clientX,clientY:e.clientY});
+    }
+  });
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,e=>{if(pointer?.id===e.pointerId){advance(performance.now());clearInput();}});
+  window.addEventListener('keydown',e=>{
+    // Browser/assistive shortcuts and IME composition are not game input.
+    if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing){if(keys.size){advance(performance.now());keys.clear();}return;}
+    const k=e.key.toLowerCase();if(state==='UPGRADE'&&['1','2','3'].includes(k)){e.preventDefault();if(!e.repeat)choose(['radius','speed','magnet'][Number(k)-1]);return;}
+    if(state!=='RUNNING'||!moveKeys.has(k)||document.activeElement!==canvas)return;
+    e.preventDefault();advance(performance.now());if(state==='RUNNING'&&!pointer&&!e.repeat)keys.add(k);
+  });
+  window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(keys.has(k)){advance(performance.now());keys.delete(k);}});
+  function releaseOnBlur(){
+    if(state==='RUNNING'&&(keys.size||pointer)){advance(performance.now());clearInput();}
+  }
+  canvas.addEventListener('blur',releaseOnBlur);
+  window.addEventListener('blur',releaseOnBlur);
+  function suspend(){
+    if(!active())return;
+    advance(performance.now());
+    if(!active())return;
+    suspendedFrom=state;stopLoop();stopSounds();show('SUSPENDED');render();
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});
+  $('resume').addEventListener('click',()=>{
+    if(state!=='SUSPENDED'||document.hidden||canvasLost||!['RUNNING','UPGRADE'].includes(suspendedFrom))return;
+    const previous=suspendedFrom;suspendedFrom=null;last=performance.now();
+    show(previous);render();scheduleLoop();activateAudio();
+  });
+  motion.addEventListener('change',render);
+  canvas.addEventListener('contextlost',()=>{
+    if(canvasLost)return;canvasLost=true;
+    // Preserve the last completed simulation update; do not run invisible
+    // catch-up or automatically resume. The browser may restore the context.
+    stopLoop();clearInput();stopSounds();
+    if(active()){suspendedFrom=state;show('SUSPENDED');}
+    $('start').disabled=true;$('restart').disabled=true;$('resume').disabled=true;$('sound').disabled=true;
+    status.hidden=false;status.textContent='경기장 표시가 중단되었습니다. 복구를 기다리거나 새로고침하세요.';
+    status.focus();render();
+  });
+  canvas.addEventListener('contextrestored',()=>{
+    if(!canvasLost)return;canvasLost=false;
+    $('start').disabled=false;$('restart').disabled=false;$('resume').disabled=false;
+    status.hidden=true;status.textContent='';updateSound();render();
+    if(state==='SUSPENDED')$('resume').focus();
+    else if(state==='READY')$('start').focus();
+    else if(state==='WIN'||state==='LOSE')$('restart').focus();
+  });
+  $('sound').addEventListener('click',()=>{
+    if(soundUnavailable||canvasLost)return;
+    soundEnabled=!soundEnabled;
+    if(soundEnabled)activateAudio(true);
+    else{stopSounds();if(master){try{setMasterGain(0);}catch{audioFailure();}}}
+    updateSound();
+  });
+  $('start').addEventListener('click',()=>{if(state==='READY')start();});
+  $('restart').addEventListener('click',()=>{if(state==='WIN'||state==='LOSE')start();});
+  for(const b of $('choices').querySelectorAll('button'))b.addEventListener('click',()=>choose(b.dataset.choice));
+  window.addEventListener('pagehide',()=>{suspend();stopLoop();clearInput();stopSounds();});
+  // A bfcache restoration still requires the explicit resume action.
+  // Normal visibilitychange/pageshow does not silently catch up or start a loop.
+  reset();show('READY');render();
+})();
+</script>
+</body>
+</html>

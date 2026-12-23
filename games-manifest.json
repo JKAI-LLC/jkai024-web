@@ -1,4 +1,18 @@
 {
   "schemaVersion": 1,
-  "games": []
+  "games": [
+    {
+      "id": "jkai024-star-shard-recovery",
+      "slug": "star-shard-recovery",
+      "version": "0.1.0",
+      "entry": {
+        "name": "games/star-shard-recovery/0.1.0/index.html",
+        "sha256": "39b07b2019102300b7540b09531548208ea087f8ad10312c9748881b2f2937a9"
+      },
+      "cover": {
+        "name": "media/star-shard-recovery/cover.png",
+        "sha256": "39ccea4a5da84b0d2933827c453f7578707130a8897f500f4d523773909c8b70"
+      }
+    }
+  ]
 }

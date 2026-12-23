@@ -1,24 +1,32 @@
 {
   "protocol": 1,
-  "source": "7999956bfb9c7b688b9506508532091c63957738",
+  "source": "1421fb8be7cfb4220c75272514d3c61892288dbd",
   "version": "0.4.0",
   "base": "./",
   "files": [
+    {
+      "name": "assets/index-BFF6Fgb0.js",
+      "sha256": "bd2cd0033e4ddcf3a1c5aae6f80d07a54fa08fa70af5d5faeea9e85b57441a91"
+    },
     {
       "name": "assets/index-CIJGtDFU.css",
       "sha256": "991652299e68a96c535477422feaeda88e8f07f28c0ac4ed733ee61d8ec1d615"
     },
     {
-      "name": "assets/index-edArQFaf.js",
-      "sha256": "5b1d5099b6e35591155e92f2a7331a1a7f0c30b7def8246cdd5c87095c6bea99"
+      "name": "games-manifest.json",
+      "sha256": "b8435a3b7d78578363e360079722eb385ff39f446e36ebc1f84360240e48e348"
     },
     {
-      "name": "games-manifest.json",
-      "sha256": "ed6e3b6d1ccd4608cd90efe11a0653631d4fc9cdac0bd9251dd4ccd7eed48410"
+      "name": "games/star-shard-recovery/0.1.0/index.html",
+      "sha256": "39b07b2019102300b7540b09531548208ea087f8ad10312c9748881b2f2937a9"
     },
     {
       "name": "index.html",
-      "sha256": "de91fc04c31f6e81ea2e5976cb995c8d81b684ffecba0cc738bb6a1a246cae61"
+      "sha256": "2588011b03a57fd19cbe4be19f89a1ffff0885df29360b6d61f2f9d1a1fd1e6e"
+    },
+    {
+      "name": "media/star-shard-recovery/cover.png",
+      "sha256": "39ccea4a5da84b0d2933827c453f7578707130a8897f500f4d523773909c8b70"
     }
   ]
 }
