@@ -1,16 +1,16 @@
 {
   "protocol": 1,
-  "source": "c1a19355d619ead7663a234a2eb410a60711131b",
+  "source": "d1256e8054afe1d5aec9c2c1ac58ad0d62c17f7f",
   "version": "0.4.0",
   "base": "./",
   "files": [
     {
-      "name": "assets/index-BxD9BbLD.js",
-      "sha256": "eb9a232ebd5eed7fa83adfd167a2ded705fe91add0ad0d4e5f41f53b2e7c3b0d"
+      "name": "assets/index-BwXS-97v.js",
+      "sha256": "32776773317400d9272c377ceb10b63874c054f9b76ea0e201ddf60309db477d"
     },
     {
-      "name": "assets/index-CIJGtDFU.css",
-      "sha256": "991652299e68a96c535477422feaeda88e8f07f28c0ac4ed733ee61d8ec1d615"
+      "name": "assets/index-c1s9wFJK.css",
+      "sha256": "2239cfd108be6e44fd4485272a972260aaf2e902909613625b6e6be73e1467c1"
     },
     {
       "name": "games-manifest.json",
@@ -22,7 +22,7 @@
     },
     {
       "name": "index.html",
-      "sha256": "09dac39728c4989037d173793d1b9ea32749f20e8b718180fe984e60eacd4566"
+      "sha256": "15c7ed5a94ef008989b9df5b9962d719a08e503ba7b85413f932665fedfe3158"
     },
     {
       "name": "media/star-shard-recovery/cover.png",
