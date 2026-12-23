@@ -1,0 +1,24 @@
+{
+  "protocol": 1,
+  "source": "7999956bfb9c7b688b9506508532091c63957738",
+  "version": "0.4.0",
+  "base": "./",
+  "files": [
+    {
+      "name": "assets/index-CIJGtDFU.css",
+      "sha256": "991652299e68a96c535477422feaeda88e8f07f28c0ac4ed733ee61d8ec1d615"
+    },
+    {
+      "name": "assets/index-edArQFaf.js",
+      "sha256": "5b1d5099b6e35591155e92f2a7331a1a7f0c30b7def8246cdd5c87095c6bea99"
+    },
+    {
+      "name": "games-manifest.json",
+      "sha256": "ed6e3b6d1ccd4608cd90efe11a0653631d4fc9cdac0bd9251dd4ccd7eed48410"
+    },
+    {
+      "name": "index.html",
+      "sha256": "de91fc04c31f6e81ea2e5976cb995c8d81b684ffecba0cc738bb6a1a246cae61"
+    }
+  ]
+}
